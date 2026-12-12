@@ -1,0 +1,307 @@
+# UNITS -- read this before doing arithmetic.
+#
+# Speed is metric: km/h, because the KBO is a Korean league in a country that
+# measures things the way roughly everybody else on the planet does.
+#
+# The pitch-tracking block is in FEET. Not because anyone chose that, but
+# because PITCHf/x was built in the United States two decades ago, and the
+# entire sport has been dutifully hauling that decision around the globe ever
+# since.
+#
+#   metric        release_speed_kmh                          km/h
+#   IMPERIAL      plate_x, plate_z, sz_top, sz_bot           ft
+#                 release_pos_x, release_pos_y, release_pos_z ft
+#                 vx0, vy0, vz0                              ft/s
+#                 ax, ay, az                                 ft/s^2
+#   unitless      everything else
+#
+# Schema for the pitch-level table produced by kbo_pbp.season() / kbo_pbp.game().
+# One row per pitch. A plate appearance with no pitches (intentional walk)
+# contributes a single row with pitch_number = 0 and null pitch fields.
+#
+# Grain:        (game_pk, at_bat_number, pitch_number)
+# Column names follow MLB Statcast where the meaning matches, so the two can be
+# analysed with the same code. Deviations are called out in `note`.
+#
+# A LEADING UNDERSCORE means provenance, not modelled data: raw source material
+# kept so a derived column can be checked or re-derived. Read it, don't group by
+# it, and don't expect it to be stable if Naver changes their wording.
+#
+# WITHHELD from the published dataset: description, _naver_events.
+# Verbatim source text; see the usage notice on the dataset card.
+name: kbo_pbp_pitch
+grain:
+- game_pk
+- at_bat_number
+- pitch_number
+ordering: as played, ascending
+columns:
+- name: game_pk
+  type: string
+  nullable: false
+  desc: Naver game id, e.g. 20250501KTOB02025 = date + away + home + header + year
+- name: game_date
+  type: date
+  nullable: false
+  desc: YYYY-MM-DD
+- name: home_team
+  type: string
+  nullable: false
+  desc: team code, e.g. KT, HH, OB
+- name: away_team
+  type: string
+  nullable: false
+  desc: team code
+- name: inning
+  type: int
+  nullable: false
+- name: inning_topbot
+  type: string
+  nullable: false
+  desc: top = away batting, bot = home batting
+  values:
+  - top
+  - bot
+- name: at_bat_number
+  type: int
+  nullable: false
+  desc: 1-based, increments across the whole game
+- name: pitch_number
+  type: int
+  nullable: false
+  desc: 1-based within the PA; 0 for a pitch-less PA (intentional walk)
+- name: batter
+  type: string
+  nullable: false
+  desc: credited batter; the one who finished the PA, except a two-strike substitution which
+    is charged to the batter replaced
+- name: pitcher
+  type: string
+  nullable: false
+- name: batter_name
+  type: string
+  nullable: true
+  desc: Korean name, from the cumulative lineup
+- name: pitcher_name
+  type: string
+  nullable: true
+- name: balls
+  type: int
+  nullable: false
+  desc: 0-3, before the pitch
+- name: strikes
+  type: int
+  nullable: false
+  desc: 0-2, before the pitch
+- name: outs_when_up
+  type: int
+  nullable: false
+  desc: 0-2, at the START of the PA (constant across the PA)
+- name: on_1b
+  type: string
+  nullable: true
+  desc: pcode of the runner at the START of the PA; null if empty
+- name: on_2b
+  type: string
+  nullable: true
+- name: on_3b
+  type: string
+  nullable: true
+- name: home_score
+  type: int
+  nullable: false
+  desc: before the pitch
+- name: away_score
+  type: int
+  nullable: false
+  desc: before the pitch
+- name: pitch_result
+  type: string
+  nullable: true
+  desc: raw Naver code
+  values:
+  - B
+  - T
+  - S
+  - F
+  - V
+  - W
+  - H
+  note: B 볼 | T 스트라이크 | S 헛스윙 | F 파울 | V 번트헛스윙 | W 번트파울 | H 타격. V and W are STRIKES, not walks.
+- name: type
+  type: string
+  nullable: true
+  desc: Statcast pitch type
+  values:
+  - B
+  - S
+  - X
+- name: pitch_type
+  type: string
+  nullable: true
+  desc: Statcast pitch code
+  values:
+  - FF
+  - SI
+  - FC
+  - SL
+  - ST
+  - SV
+  - CU
+  - CH
+  - FO
+  - KN
+  note: 투심 and 싱커 both map to SI, following Statcast's own retirement of the two-seam code.
+- name: pitch_name
+  type: string
+  nullable: true
+  desc: Statcast pitch name, in English
+  values:
+  - 4-Seam Fastball
+  - Sinker
+  - Cutter
+  - Slider
+  - Sweeper
+  - Slurve
+  - Curveball
+  - Changeup
+  - Forkball
+  - Knuckleball
+- name: _naver_pitch_name
+  type: string
+  nullable: true
+  desc: Naver's Korean label, e.g. 직구, 슬라이더, 체인지업. The source pitch_type/pitch_name are mapped
+    from.
+  values:
+  - 직구
+  - 슬라이더
+  - 체인지업
+  - 커브
+  - 포크
+  - 투심
+  - 커터
+  - 스위퍼
+  - 너클볼
+  - 슬러브
+  - 싱커
+  note: 'Leading underscore: provenance, not modelled and cleaned data'
+- name: release_speed_kmh
+  type: int
+  nullable: true
+  note: ' Widens to float64 in pandas whenever nulls are present, since there is no native
+    nullable int.'
+- name: plate_x
+  type: double
+  nullable: true
+  desc: horizontal location at the plate, ft; Naver's crossPlateX
+- name: sz_top
+  type: double
+  nullable: true
+  desc: top of the strike zone, ft
+- name: sz_bot
+  type: double
+  nullable: true
+  desc: bottom of the strike zone, ft
+- name: release_pos_x
+  type: double
+  nullable: true
+  desc: ft, at the 50 ft measurement plane
+- name: release_pos_y
+  type: double
+  nullable: true
+  desc: ft; constant 50.0
+- name: release_pos_z
+  type: double
+  nullable: true
+  desc: ft
+- name: vx0
+  type: double
+  nullable: true
+  desc: velocity at 50 ft, ft/s
+- name: vy0
+  type: double
+  nullable: true
+  desc: ft/s; negative, toward the plate
+- name: vz0
+  type: double
+  nullable: true
+  desc: ft/s
+- name: ax
+  type: double
+  nullable: true
+  desc: acceleration, ft/s^2
+- name: ay
+  type: double
+  nullable: true
+  desc: ft/s^2
+- name: az
+  type: double
+  nullable: true
+  desc: ft/s^2; includes gravity
+- name: stand
+  type: string
+  nullable: true
+  desc: batter handedness at this pitch
+  values:
+  - L
+  - R
+- name: plate_z
+  type: double
+  nullable: true
+  note: DERIVED, not supplied. Naver's crossPlateY is a constant reference plane (0.7083 ft),
+    not height. Solved from the trajectory; the same solve reproduces crossPlateX to 5e-5
+    ft.
+- name: events
+  type: string
+  nullable: true
+  desc: coded outcome; null when the PA never completed (third out made on the bases, ~0.26%
+    of PAs)
+  values:
+  - single
+  - double
+  - triple
+  - home_run
+  - walk
+  - hit_by_pitch
+  - strikeout
+  - field_out
+  - double_play
+  - triple_play
+  - sac_bunt
+  - sac_fly
+  - field_error
+  - fielders_choice
+  - catcher_interference
+- name: post_home_score
+  type: int
+  nullable: false
+- name: post_away_score
+  type: int
+  nullable: false
+- name: post_outs
+  type: int
+  nullable: false
+  desc: 0-3 after the PA
+- name: runs_scored
+  type: int
+  nullable: false
+  note: runs during this PA, PA-level so it also counts runs scored mid-PA (wild pitch, steal
+    of home). Consecutive PAs chain, so these sum to the final score exactly.
+- name: post_on_1b
+  type: string
+  nullable: true
+  desc: pcode of the runner after the PA; null if empty
+- name: post_on_2b
+  type: string
+  nullable: true
+- name: post_on_3b
+  type: string
+  nullable: true
+caveats:
+- '2022 has no pitch tracking: every ptsOptions-derived column is null.'
+- Official season stats cover the regular season only -- filter with rounds=(schedule.REGULAR,)
+  before comparing.
+- on_* / post_* runners resolve through the batting order; base slots are only meaningful
+  at PA boundaries.
+- Sacrifice scoring is the official scorer's judgement and is not derivable from state; it
+  comes from Naver's wording.

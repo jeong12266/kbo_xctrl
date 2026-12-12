@@ -1,0 +1,9 @@
+# 원본 데이터 (Hugging Face에서 받기)
+data/v0/*.parquet
+
+# 다시 만들 수 있는 큰 결과 파일
+results*/pitch_errors.parquet
+
+# 캐시
+__pycache__/
+.ipynb_checkpoints/
