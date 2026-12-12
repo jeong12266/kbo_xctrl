@@ -8,7 +8,10 @@ xCTRL (Ludwig, Brill & Wyner, 2025, arXiv:2508.19184) — KBO 구현
 방법 (논문과 동일한 흐름)
   1) (투수, 시즌, 구종, 타자 좌우) 그룹마다 투구 위치에 GMM을 적합
      - 적합 시에만 1.5*IQR 규칙으로 이상치 제거
-     - K = 1..6 중 검증 로그우도가 가장 높은 K 선택 (train/val 분할)
+     - K = 1..6 중에서 선택 (--k-method)
+         bic   : BIC가 가장 낮은 K (기본값). KBO처럼 그룹당 투구 수가 적을 때 더 안정적
+         cv    : 5-fold 교차검증 로그우도가 가장 높은 K (논문 방식에 가까움)
+         fixed : --k 로 지정한 K
      - 선택한 K로 전체(이상치 제거 후) 데이터에 다시 적합
   2) 각 투구마다 베이즈 정리로 목표별 사후확률 P(k | x) 계산
   3) 각 목표 중심까지의 유클리드 거리를 사후확률로 가중평균 -> 투구별 오차
@@ -16,8 +19,9 @@ xCTRL (Ludwig, Brill & Wyner, 2025, arXiv:2508.19184) — KBO 구현
   5) (선택) 부트스트랩으로 중앙값과 90% 구간
 
 사용 예:
-  python xctrl_kbo.py --data kbo.parquet --out results --min-pitches 250
-  python xctrl_kbo.py --data kbo.parquet --out results --starters-only --bootstrap 100
+  python xctrl_kbo.py --data data/v0 --out results_bic --k-method bic
+  python xctrl_kbo.py --data data/v0 --out results_cv --k-method cv
+  python xctrl_kbo.py --data data/v0 --out results_bic --starters-only --bootstrap 100
 """
 from __future__ import annotations
 

@@ -13,6 +13,9 @@ configs:
         path: "v0/kbo_pbp_*.parquet"
 ---
 
+> **안내**: 이 파일은 원본 데이터셋 [slothman3878/kbo_playbyplay](https://huggingface.co/datasets/slothman3878/kbo_playbyplay)의 설명(데이터셋 카드)을 그대로 가져온 것입니다. 작성자는 원본 데이터셋 제작자이며, 라이선스는 CC BY 4.0입니다. 이 저장소의 분석 코드와 결과는 원본 데이터를 가공한 것입니다.
+
+
 # KBO Play-by-Play, 2023-2026 (v0)
 
 One row per pitch, 882,837 rows over 2,880 regular-season games, derived from NAVER Sports 문자중계 (a handful of games repaired from Daum Sports). A Statcast/Retrosheet-style representation of KBO games: pitches, plate-appearance outcomes, base-out state and the transitions between them. Column names follow MLB Statcast wherever the meaning matches, so the same analysis code runs on both.
