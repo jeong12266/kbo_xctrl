@@ -54,7 +54,20 @@
 
 자세한 과정과 해석은 [xctrl_report.ipynb](xctrl_report.ipynb)에 있습니다.
 
-## 5. 한계
+## 5. 추가 분석
+
+메인 결론(KBO에서는 xCTRL이 산포 지표로 축소된다)에서 이어진 질문들입니다. 각 분석은 `analyses/` 아래 별도 폴더에 노트북, 코드, 그래프가 따로 들어 있습니다.
+
+| 폴더 | 질문 | 한 줄 결과 |
+|---|---|---|
+| [01_wontaein_ff_targets](analyses/01_wontaein_ff_targets/) | 목표가 둘로 나뉜 드문 투수는 어떻게 던지나? | 원태인 포심(우타자)은 바깥쪽 낮게·몸쪽 높게 두 목표로 나뉘고, 몸쪽 높은 공의 헛스윙률이 두 배입니다. |
+| [02_conditional_targets](analyses/02_conditional_targets/) | 조건을 더 넣으면 의도를 분리할 수 있나? | 교차검증으로 보면 계층적 축소를 써도 산포가 0.2%만 줄어, 공개된 조건으로는 분리되지 않습니다. |
+| [03_location_value](analyses/03_location_value/) | 정확도 대신 "좋은 곳에 던졌나"를 재면? | 경계 바로 안쪽이 가장 좋고, 위치 가치는 시즌 간 0.73으로 안정적이지만 xCTRL과 0.75로 겹칩니다. |
+| [04_count02_borderline](analyses/04_count02_borderline/) | 0-2에서 보더라인에 잘 던지는 투수는? | 1위는 후라도. 0-2 결과는 위치보다 헛스윙(구위)에 좌우됩니다. |
+
+![0-2 경계 거리별 위치 가치](analyses/04_count02_borderline/figures/count02_by_edge.png)
+
+## 6. 한계
 
 - 거의 모든 묶음에서 목표가 하나로 추정되어, xCTRL은 의도 대비 오차가 아니라 평균 위치 주변의 산포입니다. 실행 오차와 의도적인 목표 변화가 섞여 있어, 여러 곳을 나눠 노리는 투수는 제구가 나쁘지 않아도 값이 크게 나올 수 있습니다.
 - 볼카운트에 따라 목표가 달라지지만 xCTRL 값에는 반영하지 않았습니다. 의도를 제대로 분리하려면 카운트와 함께 다른 조건도 필요합니다.
@@ -63,24 +76,30 @@
 - ABS 전 시즌이 2023년 하나뿐이고 추적 장비 변화 가능성도 있어, 포심 높이 변화를 ABS의 효과로 단정할 수 없습니다.
 - 공별 오차와 볼 판정의 관계에는 목표가 존 근처에 잡히는 데서 오는 기계적인 부분이 섞여 있습니다.
 
-## 6. 실행 방법
+## 7. 실행 방법
 
 ```bash
 pip install -r requirements.txt
 python xctrl_kbo.py --data data/v0 --out results_bic --k-method bic   # 약 1분
 python xctrl_kbo.py --data data/v0 --out results_cv --k-method cv     # 약 5분
 # 그다음 xctrl_report.ipynb를 위에서부터 실행
+# 추가 분석은 analyses/ 각 폴더 안에서 노트북 실행 (03, 04는 수 분 소요)
 ```
 
-## 7. 폴더 구조
+## 8. 폴더 구조
 
 ```
-xCtrl/
+xCtrl_KBO/
 ├── xctrl_kbo.py          # xCTRL 계산 (GMM 적합, 공별 오차, 리더보드)
 ├── xctrl_report.ipynb    # 검증 보고서
 ├── figures/              # 보고서 그래프
 ├── results_bic/          # BIC 결과 (메인)
 ├── results_cv/           # 교차검증 결과 (비교용)
+├── analyses/             # 추가 분석 (폴더마다 노트북·코드·그래프·README)
+│   ├── 01_wontaein_ff_targets/
+│   ├── 02_conditional_targets/
+│   ├── 03_location_value/
+│   └── 04_count02_borderline/
 └── data/v0/              # 원본 데이터 (저장소 제외)
 ```
 
